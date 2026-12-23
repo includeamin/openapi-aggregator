@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.8] - 2026-12-23
+
+### CI
+
+- *(release)* Move a floating major tag so users can pin @v0 (#43)
+
 ## [0.16.7] - 2026-12-23
 
 ### CI
