@@ -4,6 +4,8 @@
 # Environment:
 #   VERSION                        release to install (empty: ACTION_REF if it is a version, else latest)
 #   ACTION_REF                     the ref the action was invoked at (github.action_ref)
+#   ACTION_CARGO_TOML              Cargo.toml to read a floating ref's version from (default: the
+#                                  one next to this script's directory, i.e. the action's checkout)
 #   RUNNER_OS / RUNNER_ARCH        set by GitHub Actions
 #   RUNNER_TEMP                    scratch directory (defaults to $TMPDIR or /tmp)
 #   GITHUB_PATH                    when set, the install directory is appended to it
@@ -38,6 +40,17 @@ resolve_version() {
   local version="${VERSION:-}"
   if [ -z "$version" ] && printf '%s' "${ACTION_REF:-}" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+'; then
     version="$ACTION_REF"
+  fi
+  # A floating major ref (`@v0`) installs the release that tag points at. The release workflow
+  # moves `v0` to each new 0.x release, so the version in the action's own Cargo.toml is that
+  # release. Reading it keeps `@v0` on 0.x even after a 1.0 becomes the latest release.
+  if [ -z "$version" ] && printf '%s' "${ACTION_REF:-}" | grep -Eq '^v[0-9]+$'; then
+    local cargo="${ACTION_CARGO_TOML:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../Cargo.toml}"
+    version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$cargo" 2>/dev/null | head -n 1)
+    case "$version" in
+      "${ACTION_REF#v}".*) ;;
+      *) die "could not read a ${ACTION_REF}.x version from $cargo (got '${version:-nothing}')" ;;
+    esac
   fi
   if [ -z "$version" ]; then
     local url="${OPENAPI_AGGREGATOR_LATEST_URL:-https://github.com/$REPO/releases/latest}"

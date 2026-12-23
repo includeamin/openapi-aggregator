@@ -296,7 +296,7 @@ jobs:
           deny-warnings: true
 ```
 
-Pin an exact release: the action installs **the version you pin** (`@v0.14.2` installs `v0.14.2`), downloads that release's binary and verifies it against the release's `checksums.txt` before running it. Use `v0.14.2` or later: `v0.14.0` shipped the Action with an installer bug that makes the install step fail, so do not use it as the Action's version.
+Pin an exact release, or `@v0` to follow the latest 0.x release (a floating tag that moves on every stable release; 0.x minor releases can change behaviour, so prefer an exact version for reproducible builds). The action installs **the version you pin** (`@v0.14.2` installs `v0.14.2`), downloads that release's binary and verifies it against the release's `checksums.txt` before running it. Use `v0.14.2` or later: `v0.14.0` shipped the Action with an installer bug that makes the install step fail, so do not use it as the Action's version.
 
 | Input | Default | Meaning |
 |-------|---------|---------|
