@@ -84,6 +84,10 @@ PY
   assert_eq "$(r '' v0.14.0)" v0.14.0 "tag ref"
   assert_eq "$(r '' 0.14.0)" v0.14.0 "tag ref without v"
   assert_eq "$(r '' v0.14.0-rc.1)" v0.14.0-rc.1 "pre-release ref"
+  printf '[workspace.package]\nversion = "0.16.6"\n' > "$TMP/Cargo.toml"
+  rf() { VERSION='' ACTION_REF=$1 ACTION_CARGO_TOML="$TMP/Cargo.toml" OPENAPI_AGGREGATOR_LATEST_URL="http://127.0.0.1:$PORT/latest" resolve_version 2>/dev/null; }
+  assert_eq "$(rf v0)" v0.16.6 "floating major ref installs the version it points at, not the latest"
+  if (rf v1) >/dev/null 2>&1; then fail "a floating ref that disagrees with Cargo.toml must fail"; else pass; fi
   assert_eq "$(r 1.5.0 main)" v1.5.0 "explicit version wins and is normalised"
   assert_eq "$(r v2.0.0 v0.14.0)" v2.0.0 "explicit version beats the ref"
 

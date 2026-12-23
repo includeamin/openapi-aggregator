@@ -290,6 +290,17 @@ jobs:
             openapi-aggregator-*.zip
             checksums.txt
 
+      # Users can pin `@v0` instead of an exact version. It moves to every stable release, after
+      # the release and its binaries exist, because the action installs the version `v0` points at.
+      - name: Move the floating major tag
+        if: ${{ !contains(needs.tag.outputs.version, '-') }}
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          major="v${VERSION%%.*}"
+          git tag -f "$major" HEAD
+          git push --force origin "refs/tags/$major"
+
   docker:
     name: Publish Docker image
     needs: [tag, build]
