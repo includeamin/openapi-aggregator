@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/includeamin/openapi-aggregator/security/advisories/new
+    about: Please report security problems privately, not as a public issue.
+  - name: Try it in the playground
+    url: https://includeamin.github.io/openapi-aggregator/
+    about: Reproduce a merge problem in the browser and share it as a link.
