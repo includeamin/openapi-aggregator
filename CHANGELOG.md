@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.7] - 2026-12-23
+
+### CI
+
+- Add cargo deny supply-chain checks and fix what it found (#42)
+
+### Documentation
+
+- Add security policy, contributing guide and issue and PR templates (#44)
+
+### Miscellaneous
+
+- *(deps)* Bump the rust-minor-and-patch group across 1 directory with 6 updates (#40)
+- *(deps)* Bump the web-minor-and-patch group across 1 directory with 10 updates (#41)
+
 ## [0.16.6] - 2026-11-23
 
 ### CI
