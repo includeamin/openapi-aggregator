@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.16.9] - 2026-12-24
+
+### CI
+
+- *(release)* Publish without the macOS binaries when macOS runners are unavailable (#45)
+
 ## [0.16.8] - 2026-12-23
 
 ### CI
