@@ -200,10 +200,6 @@ jobs:
             os: ubuntu-latest
           - target: aarch64-unknown-linux-musl
             os: ubuntu-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          - target: aarch64-apple-darwin
-            os: macos-latest
           - target: x86_64-pc-windows-msvc
             os: windows-latest
 
@@ -255,10 +251,53 @@ jobs:
             openapi-aggregator-*.tar.gz
             openapi-aggregator-*.zip
 
+  # The macOS builds are optional: GitHub's macOS runner pool is sometimes so backed up that a job
+  # is cancelled without ever starting, and that must not hold back the Linux and Windows binaries,
+  # the Docker image or the version bump that already happened. The release job runs whether this
+  # succeeds, fails or is cancelled, and says so in the release notes when macOS is missing.
+  build-macos:
+    name: Build ${{ matrix.target }}
+    needs: tag
+    if: needs.tag.outputs.skip != 'true'
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-apple-darwin, aarch64-apple-darwin]
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --release -p openapi-aggregator --target ${{ matrix.target }}
+
+      - name: Package
+        run: |
+          cd target/${{ matrix.target }}/release
+          tar czf ../../../openapi-aggregator-${{ matrix.target }}.tar.gz openapi-aggregator
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: openapi-aggregator-${{ matrix.target }}
+          path: openapi-aggregator-*.tar.gz
+
   release:
     name: Create GitHub Release
-    needs: [tag, build]
-    if: needs.tag.outputs.skip != 'true'
+    needs: [tag, build, build-macos]
+    # Runs when the required builds passed, even if the optional macOS builds failed or were
+    # cancelled. `!cancelled()` still stops it when someone cancels the whole run.
+    if: ${{ !cancelled() && needs.tag.outputs.skip != 'true' && needs.tag.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -275,6 +314,24 @@ jobs:
         with:
           pattern: openapi-aggregator-*
           merge-multiple: true
+
+      - name: Check for the macOS binaries
+        id: macos
+        run: |
+          missing=""
+          for t in x86_64-apple-darwin aarch64-apple-darwin; do
+            [ -f "openapi-aggregator-$t.tar.gz" ] || missing="$missing $t"
+          done
+          if [ -z "$missing" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=macOS binaries missing::The macOS build did not finish, so this release has no archive for:$missing"
+            {
+              echo
+              echo "> **Note:** the macOS build did not finish, so this release has no binary for:$missing. The Linux and Windows binaries and the Docker image are included. The \`@v0\` tag was not moved to this release."
+            } >> release_notes.md
+          fi
 
       - name: Write checksums
         run: sha256sum openapi-aggregator-*.tar.gz openapi-aggregator-*.zip > checksums.txt
@@ -293,7 +350,8 @@ jobs:
       # Users can pin `@v0` instead of an exact version. It moves to every stable release, after
       # the release and its binaries exist, because the action installs the version `v0` points at.
       - name: Move the floating major tag
-        if: ${{ !contains(needs.tag.outputs.version, '-') }}
+        # A release without the macOS binaries would break `@v0` on macOS runners, so it stays put.
+        if: ${{ steps.macos.outputs.complete == 'true' && !contains(needs.tag.outputs.version, '-') }}
         env:
           VERSION: ${{ needs.tag.outputs.version }}
         run: |
